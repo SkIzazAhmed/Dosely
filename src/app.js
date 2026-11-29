@@ -8,6 +8,7 @@ const { errorHandler, notFound } = require('./middleware/errorHandler');
 const { version } = require('../package.json');
 const googleClient = require('./modules/auth/google.client');
 const authRoutes = require('./modules/auth/auth.routes');
+const webApp = require('./web');
 const userRoutes = require('./modules/users/users.routes');
 const doctorRoutes = require('./modules/doctors/doctors.routes');
 const shopRoutes = require('./modules/shops/shops.routes');
@@ -29,23 +30,26 @@ function createApp() {
   app.disable('x-powered-by');
   app.use(express.json({ limit: '100kb' }));
 
-  // Home: a small page with server status and a login (browsers), or status JSON (Accept: application/json)
-  const HOME = path.join(__dirname, 'public', 'index.html');
-  app.get(
-    '/',
-    asyncHandler(async (req, res) => {
-      if (req.accepts(['html', 'json']) === 'json') {
-        let db = 'up';
-        try {
-          await pool.query('SELECT 1');
-        } catch {
-          db = 'down';
-        }
-        return res.json({ name: 'Dosely', version, db, googleSignIn: googleClient.isConfigured() });
+  // Status: server, database and version. Browsers get a small page with a login; API clients get JSON.
+  const STATUS_PAGE = path.join(__dirname, 'public', 'index.html');
+  const status = asyncHandler(async (req, res) => {
+    if (req.accepts(['html', 'json']) === 'json') {
+      let db = 'up';
+      try {
+        await pool.query('SELECT 1');
+      } catch {
+        db = 'down';
       }
-      res.sendFile(HOME);
-    })
-  );
+      return res.json({ name: 'Dosely', version, db, googleSignIn: googleClient.isConfigured() });
+    }
+    res.sendFile(STATUS_PAGE);
+  });
+  // Home: browsers go to the web app; API clients still get the status JSON.
+  app.get('/', (req, res, next) => (req.accepts(['html', 'json']) === 'html' ? res.redirect(302, '/app/') : status(req, res, next)));
+  app.get('/status', status);
+
+  // The web app (React, built from /web into web/dist) for doctors, shop staff and admins.
+  app.use('/app', webApp());
 
   app.get(
     '/health',

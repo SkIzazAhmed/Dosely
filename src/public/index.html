@@ -106,7 +106,7 @@
 
   async function status() {
     try {
-      const r = await fetch('/', { headers: { accept: 'application/json' } });
+      const r = await fetch('/status', { headers: { accept: 'application/json' } });
       const s = await r.json();
       state($('api'), true, 'up');
       state($('db'), s.db === 'up', s.db);
@@ -149,7 +149,7 @@
   });
 
   // Google sends the browser back here with #token=… or #error=CODE
-  $('google-btn').href = `/auth/google?redirect=${encodeURIComponent(location.origin + '/')}`;
+  $('google-btn').href = `/auth/google?redirect=${encodeURIComponent(location.origin + '/status')}`;
   if (location.hash.length > 1) {
     const h = new URLSearchParams(location.hash.slice(1));
     history.replaceState(null, '', location.pathname);
