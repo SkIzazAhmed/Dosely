@@ -5,6 +5,7 @@
  *   node scripts/build-web.js          build when web/dist is missing or older than the source (used by `npm start`)
  *   node scripts/build-web.js --force  always rebuild (`npm run build:web`)
  * Installs web/node_modules first when they're missing.
+ * On Vercel this runs as `vercel-build`; web/dist is then bundled into the function and served by src/web.js.
  */
 const { execSync } = require('node:child_process');
 const fs = require('node:fs');
