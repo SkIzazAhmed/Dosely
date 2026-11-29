@@ -135,7 +135,9 @@ All routes except `POST /auth/login` need `Authorization: Bearer <token>`.
 | Method & path | Who | What |
 | --- | --- | --- |
 | POST /auth/login | anyone | `{ email \| phone, password }` → token + user (phone must be verified) |
-| GET /auth/me | logged in | current user (+ `doctor` profile for doctors) |
+| GET /auth/google | anyone | starts "Sign in with Google" — `?redirect=<frontend url>`, or `?json=true` for `{ url }` |
+| GET /auth/google/callback | Google redirects here | → Dosely token (JSON, or `<redirect>#token=…`) — see Sign in with Google |
+| GET /auth/me | logged in | current user (+ `doctor` profile for doctors, `google: { linked, email }`) |
 | POST /users | ADMIN | `{ role, fullName, email?, password }` |
 | GET /users | ADMIN | `?role=&isActive=&search=&limit=&offset=` |
 | GET /users/:id | self or ADMIN | |
@@ -196,6 +198,42 @@ await patients.assertActive(patientId);          // throws NOT_FOUND / PATIENT_I
 await shops.listActiveStaffUserIds(shopId);      // [userId…] active staff with active accounts (used by notification fan-out)
 await shops.listShopsForUser(userId);            // [{ shopId, staffRole }]
 ```
+
+## Sign in with Google (OpenID Connect)
+
+Optional, alongside password and phone login. Google only proves **who** someone is: the Dosely account
+(role, doctor registration, shop staff role) must already exist — an ADMIN creates it as usual. After Google,
+the user gets the normal Dosely JWT, so nothing else in the app changes.
+
+- **First login** links the Dosely user whose email matches Google's **verified** email (case-insensitive).
+  Later logins use Google's stable user id, so they keep working if either email changes.
+- One Google account per user, one user per Google account. No account for that email → `403 OAUTH_ACCOUNT_NOT_FOUND`
+  ("ask an admin to create one"); deactivated users → `403 ACCOUNT_INACTIVE`. Users without an email keep using password / phone.
+- Security: authorization-code flow with **PKCE (S256)**, a single-use **state** (CSRF, 10 minutes) and a **nonce**;
+  openid-client checks the ID token's signature, issuer, audience and expiry.
+
+**Set it up (once):**
+1. Google Cloud Console → *APIs & Services* → *OAuth consent screen* (External, add test users while in testing),
+   then *Credentials* → *Create credentials* → *OAuth client ID* → *Web application*.
+2. Add the authorised redirect URI `http://localhost:3000/auth/google/callback` (and your deployed URL later).
+3. In `.env`: `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_REDIRECT_URI` (same URI as step 2), and
+   `OAUTH_ALLOWED_REDIRECTS=http://localhost:5173` (your frontend). Restart the server.
+
+Without `GOOGLE_CLIENT_ID` the routes answer `503 OAUTH_NOT_CONFIGURED`; everything else works as before.
+
+**From a frontend:** send the browser to `/auth/google?redirect=http://localhost:5173/after-login`. Google sends it
+back through the callback to `http://localhost:5173/after-login#token=…&tokenType=Bearer&expiresIn=1d`
+(or `#error=OAUTH_ACCOUNT_NOT_FOUND` etc.). Read the token from `location.hash` and use it as `Authorization: Bearer …`.
+Without `?redirect`, the callback answers JSON `{ token, user, linkedNow }` — handy for trying it in a browser.
+
+| Error | When |
+| --- | --- |
+| 503 `OAUTH_NOT_CONFIGURED` | `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` not set |
+| 400 `OAUTH_STATE_INVALID` | login link expired (10 min), already used, or not started here |
+| 403 `OAUTH_EMAIL_NOT_VERIFIED` | Google says the email isn't verified |
+| 403 `OAUTH_ACCOUNT_NOT_FOUND` | no Dosely user with that email |
+| 409 `OAUTH_ACCOUNT_LINKED_ELSEWHERE` | this Dosely user is already linked to another Google account |
+| 502 `OAUTH_PROVIDER_ERROR` | user cancelled, bad/expired code, ID token failed checks, Google unreachable |
 
 ## Phone numbers (A9, rules P1–P13)
 

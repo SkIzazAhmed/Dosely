@@ -1,6 +1,6 @@
 {
   "name": "dosely",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "description": "Dosely \u2014 ApDe Project pharmacy module MVP (Express + PostgreSQL)",
   "main": "src/server.js",
   "private": true,
@@ -26,6 +26,7 @@
     "express": "^4.21.1",
     "jsonwebtoken": "^9.0.2",
     "libphonenumber-js": "^1.13.16",
+    "openid-client": "^5.7.1",
     "pg": "^8.13.1"
   }
 }
