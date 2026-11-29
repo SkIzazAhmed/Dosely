@@ -24,18 +24,28 @@ const JOBS = [
 const lockId = (name) => crypto.createHash('sha1').update(`dosely-job:${name}`).digest().readInt32BE(0);
 
 async function runJob(job, { log = console.log } = {}) {
+  // A transaction-scoped lock, held on one connection for the whole run and released by COMMIT.
+  // Session locks (pg_try_advisory_lock + unlock) break behind a transaction-mode pooler such as
+  // Neon's or Supabase's: the unlock can reach a different server connection, leaving the job locked.
   const client = await pool.connect();
   try {
-    const { rows: [{ ok }] } = await client.query('SELECT pg_try_advisory_lock($1) AS ok', [lockId(job.name)]);
-    if (!ok) return { skipped: true };
+    await client.query('BEGIN');
+    const { rows: [{ ok }] } = await client.query('SELECT pg_try_advisory_xact_lock($1) AS ok', [lockId(job.name)]);
+    if (!ok) {
+      await client.query('ROLLBACK');
+      return { skipped: true };
+    }
     try {
       const result = await job.run();
       const did = Object.values(result || {}).some((v) => (Array.isArray(v) ? v.length : v));
       if (did) log(`[jobs] ${job.name}`, JSON.stringify(result));
       return result;
     } finally {
-      await client.query('SELECT pg_advisory_unlock($1)', [lockId(job.name)]);
+      await client.query('COMMIT').catch(() => {});
     }
+  } catch (err) {
+    await client.query('ROLLBACK').catch(() => {});
+    throw err;
   } finally {
     client.release();
   }
