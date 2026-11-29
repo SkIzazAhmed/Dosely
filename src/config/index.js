@@ -30,6 +30,15 @@ const config = Object.freeze({
     bcryptCost: Math.max(10, int('BCRYPT_COST', 10)), // A3: cost >= 10
   }),
 
+  // "Sign in with Google" (OpenID Connect). Off unless GOOGLE_CLIENT_ID is set.
+  google: Object.freeze({
+    clientId: process.env.GOOGLE_CLIENT_ID || '',
+    clientSecret: process.env.GOOGLE_CLIENT_SECRET || '',
+    redirectUri: process.env.GOOGLE_REDIRECT_URI || 'http://localhost:3000/auth/google/callback',
+    // Frontend pages allowed as ?redirect= targets after login (comma-separated origins or URLs)
+    allowedRedirects: (process.env.OAUTH_ALLOWED_REDIRECTS || '').split(',').map((x) => x.trim()).filter(Boolean),
+  }),
+
   notifications: Object.freeze({
     smsProvider: process.env.SMS_PROVIDER || 'stub',
     emailProvider: process.env.EMAIL_PROVIDER || 'stub',
