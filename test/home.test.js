@@ -1,6 +1,6 @@
 'use strict';
 
-/** Home page at / (browsers get HTML, API clients get status JSON). Needs PostgreSQL for the db field. */
+/** Home and status: / sends browsers to the web app, /status is the status page, API clients get JSON. Needs PostgreSQL for the db field. */
 
 const test = require('node:test');
 const assert = require('node:assert/strict');
@@ -24,8 +24,14 @@ test.after(async () => {
   await pool.end();
 });
 
-test('browsers get the HTML page with the login form and Google button', async () => {
-  const r = await fetch(`${base}/`, { headers: { accept: 'text/html' } });
+test('browsers opening / go to the web app', async () => {
+  const r = await fetch(`${base}/`, { headers: { accept: 'text/html' }, redirect: 'manual' });
+  assert.equal(r.status, 302);
+  assert.equal(r.headers.get('location'), '/app/');
+});
+
+test('/status gives browsers the HTML page with the login form and Google button', async () => {
+  const r = await fetch(`${base}/status`, { headers: { accept: 'text/html' } });
   assert.equal(r.status, 200);
   assert.match(r.headers.get('content-type'), /text\/html/);
   const html = await r.text();
@@ -38,6 +44,8 @@ test('API clients get status JSON: name, version, db, googleSignIn', async () =>
   google._setProviderForTests(null, { clientId: '', clientSecret: '' });
   const r = await fetch(`${base}/`, { headers: { accept: 'application/json' } });
   const body = await r.json();
+  const again = await (await fetch(`${base}/status`, { headers: { accept: 'application/json' } })).json();
+  assert.deepEqual(again, body);
   assert.equal(body.name, 'Dosely');
   assert.equal(body.version, version);
   assert.ok(['up', 'down'].includes(body.db));
