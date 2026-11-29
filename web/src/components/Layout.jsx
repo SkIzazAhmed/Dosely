@@ -8,7 +8,7 @@ import { when } from '../lib/format';
 const NAV = {
   DOCTOR: [['/doctor/find', 'Find medicine'], ['/doctor/requests', 'My requests']],
   SHOPKEEPER: [['/shop/requests', 'Requests'], ['/shop/referrals', 'Referrals'], ['/shop/inventory', 'Inventory']],
-  ADMIN: [['/admin/users', 'Users'], ['/admin/medicines', 'Medicines']],
+  ADMIN: [['/admin/users', 'Users'], ['/admin/shops', 'Shops'], ['/admin/medicines', 'Medicines']],
 };
 
 function Bell() {
