@@ -696,3 +696,35 @@ React + Vite, served by the same Express server at `/app`, so there is still one
 - `web/src/styles.css` holds the whole look: a request is a prescription slip with a stamp for its status, and the blister strip shows how much of it is filled (popped out = dispensed, green = held at another shop, white = still needed).
 - Font: Atkinson Hyperlegible, bundled (no Google Fonts call), chosen so medicine names are hard to misread.
 - Google sign-in returns to `/app/login`; it's on when `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are set.
+
+## Deploy to Vercel
+
+The repo is ready for Vercel's zero-config Express support. `index.js` exports the app. `vercel-build` builds
+the web app, and the whole thing runs as one function. Background jobs can't run on timers there, so they run
+through `GET /cron/run`: Vercel calls it once a day (`vercel.json`), and `.github/workflows/cron.yml` calls it every 5 minutes.
+
+1. **Import the project.** On vercel.com, choose Add New → Project, pick `SkIzazAhmed/Dosely` and keep the detected settings
+   (Framework: Express, no build command or output folder).
+2. **Add a database.** In the project, go to Storage → Marketplace → **Neon** → Create, and connect it to the project.
+   Vercel adds `DATABASE_URL` (pooled, used by the app) and `DATABASE_URL_UNPOOLED`.
+3. **Add environment variables** (Settings → Environment Variables):
+
+   | Name | Value |
+   | --- | --- |
+   | `JWT_SECRET` | output of `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"` |
+   | `CRON_SECRET` | another value made the same way |
+   | `DB_POOL_MAX` | `5` |
+   | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | only for Google sign-in (create a **new** secret for production) |
+   | `GOOGLE_REDIRECT_URI` | `https://<your-project>.vercel.app/auth/google/callback`, also added under Authorized redirect URIs in Google Cloud |
+
+4. **Create the tables** once, from your computer, using the direct (unpooled) URL from step 2:
+   ```bash
+   DATABASE_URL="<DATABASE_URL_UNPOOLED>" npm run migrate
+   DATABASE_URL="<DATABASE_URL_UNPOOLED>" npm run seed   # optional: demo users, shops and stock (password Dosely@123)
+   ```
+   Run `npm run migrate` the same way after pulling changes that add migrations.
+5. **Deploy** (Deployments → Redeploy, or push to `main`), then open `https://<your-project>.vercel.app`.
+6. **Turn on the 5-minute jobs.** In GitHub, go to Settings → Secrets and variables → Actions and add `DOSELY_URL`
+   (`https://<your-project>.vercel.app`) and `CRON_SECRET` (the same value as in Vercel).
+
+SMS and email stay on the stub providers (they log instead of sending) until real providers are added.

@@ -9,6 +9,7 @@ const { version } = require('../package.json');
 const googleClient = require('./modules/auth/google.client');
 const authRoutes = require('./modules/auth/auth.routes');
 const webApp = require('./web');
+const cronRoutes = require('./modules/cron/cron.routes');
 const userRoutes = require('./modules/users/users.routes');
 const doctorRoutes = require('./modules/doctors/doctors.routes');
 const shopRoutes = require('./modules/shops/shops.routes');
@@ -84,6 +85,8 @@ function createApp() {
   app.use('/medicines', medicineRoutes); // Rachana: catalog (B1–B3)
   app.use('/generics', genericRoutes);
   app.use('/shops', inventoryRoutes); // Rachana: /shops/:shopId/stock-in (B4–B7)
+
+  app.use('/cron', cronRoutes); // serverless hosts: background jobs on a schedule (CRON_SECRET)
 
   app.use(notFound);
   app.use(errorHandler);

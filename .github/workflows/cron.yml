@@ -1,0 +1,31 @@
+# Runs Dosely's background jobs every 5 minutes on a host without long-running processes (Vercel).
+# Vercel's own cron (vercel.json) runs once a day on the Hobby plan, which is too slow for request
+# expiry, referral holds and SMS delivery, so this calls the same endpoint more often.
+#
+# Turn it on: repository Settings → Secrets and variables → Actions → add
+#   DOSELY_URL   e.g. https://dosely.vercel.app   (no trailing slash)
+#   CRON_SECRET  the same value as CRON_SECRET in the Vercel project
+# Until both are set, every run skips itself. GitHub may start scheduled runs a few minutes late.
+name: Dosely jobs
+
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Call /cron/run
+        env:
+          DOSELY_URL: ${{ secrets.DOSELY_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          if [ -z "$DOSELY_URL" ] || [ -z "$CRON_SECRET" ]; then
+            echo "DOSELY_URL or CRON_SECRET not set; skipping."
+            exit 0
+          fi
+          curl --fail-with-body --silent --show-error --max-time 60 \
+            -H "Authorization: Bearer $CRON_SECRET" "$DOSELY_URL/cron/run"
