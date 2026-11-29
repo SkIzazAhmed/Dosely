@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { api } from '../api';
 import { useAuth } from '../auth';
 import { ErrorNote, Loading, Segmented } from '../components/ui';
 import { patientMap, shopMap } from '../lib/cache';
 import { useAction, useDebounced, useLoad } from '../lib/hooks';
 import { titleCase, unitWord, units } from '../lib/format';
+import { smsState } from './Patients';
 
 function ShopRow({ shop, have, need, picked, onPick, canRequest }) {
   const enough = have >= need;
@@ -37,7 +38,8 @@ export default function DoctorFind() {
   const [need, setNeed] = useState(10);
   const [medicine, setMedicine] = useState(null);
   const [shopId, setShopId] = useState(null);
-  const [patientId, setPatientId] = useState('');
+  const [params] = useSearchParams();
+  const [patientId, setPatientId] = useState(params.get('patient') || '');
   const [qty, setQty] = useState(10);
   const [urgency, setUrgency] = useState('ROUTINE');
   const [note, setNote] = useState('');
@@ -47,6 +49,8 @@ export default function DoctorFind() {
   const matches = useLoad(async () => (term.length < 2 || (medicine && term === medicine.brandName) ? [] :
     (await api('/medicines', { query: { q: term, limit: 8 } })).items), [term]);
   const patients = useLoad(async () => [...(await patientMap()).values()].filter((p) => p.isActive), []);
+  const patientPhones = useLoad(async () => (patientId ? (await api(`/patients/${patientId}/phones`)).items : null), [patientId]);
+  const [smsTone, smsText] = patientPhones.data ? smsState(patientPhones.data) : [null, null];
   const stock = useLoad(async () => {
     if (!medicine) return null;
     const [avail, shops] = await Promise.all([
@@ -146,7 +150,11 @@ export default function DoctorFind() {
                   <select id="p" className="input" value={patientId} onChange={(e) => setPatientId(e.target.value)}>
                     <option value="">No patient on file</option>
                     {(patients.data || []).map((p) => <option key={p.id} value={p.id}>{p.fullName}{p.age ? `, ${p.age}` : ''}</option>)}
-                  </select></div>
+                  </select>
+                  {smsText
+                    ? <span className="hint"><span className={`st ${smsTone}`}>{smsText}</span>{smsTone === 's-green' ? '' : '. They’ll need the printed slip at pickup.'}</span>
+                    : <span className="hint">Not listed? <Link to="/patients">Add a patient</Link>.</span>}
+                </div>
                 <div className="field" style={{ flex: '0 1 120px' }}><label htmlFor="qq">{titleCase(unit)}</label>
                   <input id="qq" className="input" type="number" min="1" max="10000" value={qty} onChange={(e) => setQty(e.target.value)} required /></div>
                 <fieldset className="field" style={{ flex: '1 1 200px' }}><legend>Urgency</legend>
