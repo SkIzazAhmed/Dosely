@@ -6,9 +6,9 @@ import { Mark } from './ui';
 import { when } from '../lib/format';
 
 const NAV = {
-  DOCTOR: [['/doctor/find', 'Find medicine'], ['/doctor/requests', 'My requests']],
-  SHOPKEEPER: [['/shop/requests', 'Requests'], ['/shop/referrals', 'Referrals'], ['/shop/inventory', 'Inventory']],
-  ADMIN: [['/admin/users', 'Users'], ['/admin/shops', 'Shops'], ['/admin/medicines', 'Medicines']],
+  DOCTOR: [['/doctor/find', 'Find medicine'], ['/doctor/requests', 'My requests'], ['/patients', 'Patients']],
+  SHOPKEEPER: [['/shop/requests', 'Requests'], ['/shop/referrals', 'Referrals'], ['/shop/inventory', 'Inventory'], ['/patients', 'Patients']],
+  ADMIN: [['/admin/users', 'Users'], ['/admin/shops', 'Shops'], ['/admin/medicines', 'Medicines'], ['/patients', 'Patients']],
 };
 
 function Bell() {
