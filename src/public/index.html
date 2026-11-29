@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dosely</title>
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --ink:#1d232b; --muted:#5e6875; --line:#e2e5ea; --accent:#0f766e; --bad:#b42318; --good:#067647; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#14171c; --card:#1c2027; --ink:#e7eaee; --muted:#9aa4b1; --line:#2c323b; --accent:#2dd4bf; --bad:#f97066; --good:#47cd89; } }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif; background:var(--bg); color:var(--ink); }
+  main { max-width:760px; margin:0 auto; padding:32px 20px 48px; }
+  h1 { margin:0; font-size:26px; letter-spacing:-.01em; }
+  .sub { color:var(--muted); margin:2px 0 24px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:20px; margin-bottom:16px; }
+  .card h2 { margin:0 0 12px; font-size:16px; }
+  .row { display:flex; gap:24px; flex-wrap:wrap; }
+  .stat b { display:block; font-size:13px; color:var(--muted); font-weight:500; }
+  .dot { display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:6px; background:var(--muted); vertical-align:1px; }
+  .ok .dot { background:var(--good); } .down .dot { background:var(--bad); }
+  label { display:block; font-size:13px; color:var(--muted); margin:10px 0 4px; }
+  input { width:100%; padding:9px 11px; border:1px solid var(--line); border-radius:8px; background:transparent; color:var(--ink); font:inherit; }
+  button, .btn { display:inline-flex; align-items:center; gap:8px; padding:9px 16px; border-radius:8px; border:1px solid var(--line); background:transparent; color:var(--ink); font:inherit; cursor:pointer; text-decoration:none; }
+  .primary { background:var(--accent); border-color:var(--accent); color:#fff; }
+  @media (prefers-color-scheme: dark) { .primary { color:#0b1210; } }
+  .actions { display:flex; gap:10px; margin-top:14px; flex-wrap:wrap; }
+  .or { text-align:center; color:var(--muted); font-size:13px; margin:14px 0; }
+  .err { color:var(--bad); font-size:14px; margin-top:10px; min-height:1em; }
+  pre { margin:0; padding:12px; background:var(--bg); border:1px solid var(--line); border-radius:8px; overflow:auto; font-size:12.5px; max-height:320px; }
+  ul.links { margin:0; padding-left:18px; } ul.links li { margin:3px 0; }
+  code { font-size:13px; } a { color:var(--accent); }
+  [hidden] { display:none !important; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Dosely</h1>
+  <p class="sub">Pharmacy module API — ApDe Project</p>
+
+  <section class="card" aria-labelledby="status-h">
+    <h2 id="status-h">Server</h2>
+    <div class="row">
+      <div class="stat"><b>API</b><span id="api">checking…</span></div>
+      <div class="stat"><b>Database</b><span id="db">checking…</span></div>
+      <div class="stat"><b>Version</b><span id="version">–</span></div>
+      <div class="stat"><b>Google sign-in</b><span id="google">–</span></div>
+    </div>
+  </section>
+
+  <section class="card" id="login" aria-labelledby="login-h">
+    <h2 id="login-h">Log in</h2>
+    <form id="form">
+      <label for="who">Email or phone</label>
+      <input id="who" autocomplete="username" placeholder="doctor@dosely.dev" required>
+      <label for="pw">Password</label>
+      <input id="pw" type="password" autocomplete="current-password" placeholder="Dosely@123" required>
+      <div class="actions"><button class="primary" type="submit">Log in</button></div>
+    </form>
+    <div id="google-box">
+      <div class="or">or</div>
+      <a class="btn" id="google-btn" href="/auth/google">
+        <svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>
+        Sign in with Google
+      </a>
+    </div>
+    <p class="err" id="err" role="alert"></p>
+  </section>
+
+  <section class="card" id="me" hidden aria-labelledby="me-h">
+    <h2 id="me-h">Logged in as <span id="me-name"></span></h2>
+    <pre id="me-json"></pre>
+    <div class="actions">
+      <button id="copy" type="button">Copy token</button>
+      <button id="logout" type="button">Log out</button>
+    </div>
+  </section>
+
+  <section class="card" aria-labelledby="links-h">
+    <h2 id="links-h">Useful links</h2>
+    <ul class="links">
+      <li><a href="/health">/health</a> — server and database status</li>
+      <li><a href="https://github.com/SkIzazAhmed/Dosely#readme">README</a> — setup, demo logins and every API route</li>
+      <li>Demo logins: <code>admin@dosely.dev</code>, <code>doctor@dosely.dev</code>, <code>shopkeeper@dosely.dev</code> — password <code>Dosely@123</code></li>
+    </ul>
+  </section>
+</main>
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const KEY = 'dosely.token';
+  const store = {
+    get() { try { return sessionStorage.getItem(KEY); } catch { return null; } },
+    set(v) { try { v ? sessionStorage.setItem(KEY, v) : sessionStorage.removeItem(KEY); } catch {} },
+  };
+  const ERRORS = {
+    INVALID_CREDENTIALS: 'Wrong email/phone or password.',
+    ACCOUNT_INACTIVE: 'This account is deactivated.',
+    OAUTH_ACCOUNT_NOT_FOUND: 'No Dosely account uses that Google email — ask an admin to create one.',
+    OAUTH_EMAIL_NOT_VERIFIED: 'Your Google email isn’t verified.',
+    OAUTH_STATE_INVALID: 'The Google login link expired. Try again.',
+    OAUTH_PROVIDER_ERROR: 'Google sign-in was cancelled or failed. Try again.',
+    OAUTH_ACCOUNT_LINKED_ELSEWHERE: 'This account is already linked to a different Google account.',
+  };
+  const showErr = (code, msg) => { $('err').textContent = ERRORS[code] || msg || code || ''; };
+  const state = (el, ok, text) => { el.className = ok ? 'ok' : 'down'; el.innerHTML = '<span class="dot"></span>'; el.append(text); };
+
+  async function status() {
+    try {
+      const r = await fetch('/', { headers: { accept: 'application/json' } });
+      const s = await r.json();
+      state($('api'), true, 'up');
+      state($('db'), s.db === 'up', s.db);
+      $('version').textContent = s.version;
+      $('google').textContent = s.googleSignIn ? 'on' : 'off (set GOOGLE_CLIENT_ID)';
+      $('google-box').hidden = !s.googleSignIn;
+    } catch {
+      state($('api'), false, 'down');
+    }
+  }
+
+  async function showMe(token) {
+    const r = await fetch('/auth/me', { headers: { authorization: `Bearer ${token}` } });
+    const body = await r.json();
+    if (!r.ok) { store.set(null); $('me').hidden = true; $('login').hidden = false; showErr(body.error && body.error.code, body.error && body.error.message); return; }
+    $('me-name').textContent = `${body.user.fullName} (${body.user.role})`;
+    $('me-json').textContent = JSON.stringify(body, null, 2);
+    $('me').hidden = false;
+    $('login').hidden = true;
+    showErr('');
+  }
+
+  $('form').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    showErr('');
+    const who = $('who').value.trim();
+    const payload = { password: $('pw').value };
+    if (who.includes('@')) payload.email = who; else payload.phone = who;
+    const r = await fetch('/auth/login', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(payload) });
+    const body = await r.json();
+    if (!r.ok) return showErr(body.error && body.error.code, body.error && body.error.message);
+    store.set(body.token);
+    $('pw').value = '';
+    showMe(body.token);
+  });
+
+  $('logout').addEventListener('click', () => { store.set(null); $('me').hidden = true; $('login').hidden = false; });
+  $('copy').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(store.get() || ''); $('copy').textContent = 'Copied'; setTimeout(() => { $('copy').textContent = 'Copy token'; }, 1500); } catch {}
+  });
+
+  // Google sends the browser back here with #token=… or #error=CODE
+  $('google-btn').href = `/auth/google?redirect=${encodeURIComponent(location.origin + '/')}`;
+  if (location.hash.length > 1) {
+    const h = new URLSearchParams(location.hash.slice(1));
+    history.replaceState(null, '', location.pathname);
+    if (h.get('token')) store.set(h.get('token'));
+    if (h.get('error')) showErr(h.get('error'));
+  }
+
+  status();
+  const t = store.get();
+  if (t) showMe(t);
+})();
+</script>
+</body>
+</html>

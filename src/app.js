@@ -1,9 +1,12 @@
 'use strict';
 
+const path = require('node:path');
 const express = require('express');
 const { pool } = require('./db/pool');
 const asyncHandler = require('./shared/asyncHandler');
 const { errorHandler, notFound } = require('./middleware/errorHandler');
+const { version } = require('../package.json');
+const googleClient = require('./modules/auth/google.client');
 const authRoutes = require('./modules/auth/auth.routes');
 const userRoutes = require('./modules/users/users.routes');
 const doctorRoutes = require('./modules/doctors/doctors.routes');
@@ -25,6 +28,24 @@ function createApp() {
 
   app.disable('x-powered-by');
   app.use(express.json({ limit: '100kb' }));
+
+  // Home: a small page with server status and a login (browsers), or status JSON (Accept: application/json)
+  const HOME = path.join(__dirname, 'public', 'index.html');
+  app.get(
+    '/',
+    asyncHandler(async (req, res) => {
+      if (req.accepts(['html', 'json']) === 'json') {
+        let db = 'up';
+        try {
+          await pool.query('SELECT 1');
+        } catch {
+          db = 'down';
+        }
+        return res.json({ name: 'Dosely', version, db, googleSignIn: googleClient.isConfigured() });
+      }
+      res.sendFile(HOME);
+    })
+  );
 
   app.get(
     '/health',
