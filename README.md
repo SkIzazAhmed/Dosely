@@ -1,6 +1,6 @@
 # Dosely — Pharmacy MVP (ApDe Project)
 
-Express + PostgreSQL backend for the pharmacy module.
+Express + PostgreSQL backend and React web app for the pharmacy module.
 Platform & People (setup, auth, users, shops, patients, phones, notifications): **Izaz**.
 
 ## Setup
@@ -22,12 +22,20 @@ npm run migrate                 # applies src/db/migrations/*.sql in order
 npm run seed                    # demo users, shops, staff, patients, phones, medicines, stock
 
 # 4. Run it
-npm start                       # open http://localhost:3000 — status page + login
+npm start                       # builds the web app the first time, then open http://localhost:3000
 ```
 
-Open **http://localhost:3000** in a browser: it shows the server and database status and the version, and lets you
-log in with email/phone + password or "Sign in with Google" and see your account (`/auth/me`) and token.
-`curl -H 'accept: application/json' localhost:3000/` gives the same status as JSON.
+Open **http://localhost:3000** in a browser and log in. Every demo user's password is `Dosely@123`:
+
+| Email | Sees |
+| --- | --- |
+| `doctor@dosely.dev` | Find medicine (who has it now), send a request, follow it to the end |
+| `shopkeeper@dosely.dev` | Jayanagar's request inbox: acknowledge, dispense, refer the rest; inventory and stock in |
+| `owner.kor@dosely.dev` | Koramangala: accept referrals, check the patient at pickup and hand over |
+| `admin@dosely.dev` | Add users (doctors with their registration number) and medicines |
+
+The server status page (database, version, token) moved to **http://localhost:3000/status**.
+`curl -H 'accept: application/json' localhost:3000/` still gives the status as JSON.
 
 Or check it from the terminal — log in as the demo doctor (password for every demo user: `Dosely@123`):
 
@@ -36,7 +44,7 @@ curl -s -X POST localhost:3000/auth/login -H 'content-type: application/json' \
   -d '{"email":"doctor@dosely.dev","password":"Dosely@123"}'
 ```
 
-**After `git pull`:** run `npm install && npm run migrate && npm run seed` again. Migrations only apply what's new,
+**After `git pull`:** run `npm install && npm run migrate && npm run seed` again (`npm start` rebuilds the web app by itself). Migrations only apply what's new,
 and seeds skip anything that already exists, so this is always safe.
 
 **Run the tests:** `npm test`. They need the database from `.env`; they add their own users, shops and patients with
@@ -45,7 +53,10 @@ random names, so they don't disturb the demo data (but use a separate database i
 
 | Script | What it does |
 | --- | --- |
-| `npm start` / `npm run dev` | run the server (dev = auto-restart on file changes) |
+| `npm start` | build the web app if its code changed, then run the server |
+| `npm run dev` | run the server, restarting on file changes |
+| `npm run dev:web` | the web app with live reload at http://localhost:5173/app/ (keep `npm run dev` running for the API) |
+| `npm run build:web` | rebuild the web app into `web/dist` |
 | `npm run migrate` | apply pending migrations |
 | `npm run migrate:status` | list applied `[x]` and pending `[ ]` migrations |
 | `npm run seed` | run `src/db/seeds/*.js` (idempotent) |
@@ -675,3 +686,13 @@ number if it is SMS-capable (verified mobile), else their first other SMS-capabl
 | 5 | Wed Nov 12 | Rules P11–P13, verify route, real notification.service + inbox ✅ |
 | 6 | Fri Nov 14 | SMS/email channels, retries with backoff, unreachable after 3 failures ✅ |
 | 7 | Sun Nov 16 | Edge-case tests 4, 9, 10, fixes, README, merge to main ✅ |
+
+## Web app (`/web`)
+
+React + Vite, served by the same Express server at `/app`, so there is still one `npm start` and one port.
+
+- `web/src/pages/` has one file per screen: `DoctorFind`, `DoctorRequests`, `ShopRequests`, `ShopRequest`, `ShopReferrals`, `ShopInventory`, `AdminUsers`, `AdminMedicines`, `Login`.
+- `web/src/api.js` calls the API with the login token and adds an `Idempotency-Key` to every POST.
+- `web/src/styles.css` holds the whole look: a request is a prescription slip with a stamp for its status, and the blister strip shows how much of it is filled (popped out = dispensed, green = held at another shop, white = still needed).
+- Font: Atkinson Hyperlegible, bundled (no Google Fonts call), chosen so medicine names are hard to misread.
+- Google sign-in returns to `/app/login`; it's on when `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` are set.
