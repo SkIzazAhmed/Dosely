@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { api } from '../api';
 import { ErrorNote, Loading, Segmented, Toast, useToast } from '../components/ui';
 import { ROLE_NAME, when } from '../lib/format';
@@ -23,7 +24,7 @@ export default function AdminUsers() {
       if (f.role === 'DOCTOR') {
         await api('/doctors', { method: 'POST', body: { userId: user.id, registrationNo: f.registrationNo.trim() || null, clinicName: f.clinicName.trim() || null } });
       }
-      toast.show(`Added ${user.fullName}. Share the password with them; they can change it after logging in.`);
+      toast.show(f.role === 'SHOPKEEPER' ? `Added ${user.fullName}. Now give them a shop on the Shops page.` : `Added ${user.fullName}. Share the password with them.`);
       setF(EMPTY); list.reload();
     });
   };
@@ -76,7 +77,7 @@ export default function AdminUsers() {
               <div className="field"><label htmlFor="cl">Clinic</label><input id="cl" className="input" value={f.clinicName} onChange={set('clinicName')} maxLength="150" /></div>
             </>
           )}
-          {f.role === 'SHOPKEEPER' && <p className="hint">Next, add them to their shop's staff so they can see its requests.</p>}
+          {f.role === 'SHOPKEEPER' && <p className="hint">Next, open <Link to="/admin/shops">Shops</Link> to give them a new shop or add them to an existing one.</p>}
           <ErrorNote error={save.error} />
           <button type="submit" className="btn lg" disabled={save.busy}>{save.busy ? 'Adding…' : 'Add user'}</button>
         </form>

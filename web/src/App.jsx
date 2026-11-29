@@ -10,6 +10,7 @@ import ShopReferrals from './pages/ShopReferrals';
 import ShopInventory from './pages/ShopInventory';
 import AdminUsers from './pages/AdminUsers';
 import AdminMedicines from './pages/AdminMedicines';
+import AdminShops from './pages/AdminShops';
 
 function Only({ role, children }) {
   const { me, ready } = useAuth();
@@ -44,6 +45,7 @@ export default function App() {
         <Route path="shop/referrals" element={<Only role="SHOPKEEPER"><ShopOnly><ShopReferrals /></ShopOnly></Only>} />
         <Route path="shop/inventory" element={<Only role="SHOPKEEPER"><ShopOnly><ShopInventory /></ShopOnly></Only>} />
         <Route path="admin/users" element={<Only role="ADMIN"><AdminUsers /></Only>} />
+        <Route path="admin/shops" element={<Only role="ADMIN"><AdminShops /></Only>} />
         <Route path="admin/medicines" element={<Only role="ADMIN"><AdminMedicines /></Only>} />
         <Route path="*" element={<div className="panel" style={{ padding: 28 }}><h1>Page not found</h1><p className="sub">That address doesn't match a Dosely page. Use the menu above.</p></div>} />
       </Route>
