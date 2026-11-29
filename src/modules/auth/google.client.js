@@ -105,4 +105,13 @@ function allowedRedirects() {
   return settings.allowedRedirects;
 }
 
-module.exports = { isConfigured, authorizationUrl, exchangeCode, allowedRedirects, _setProviderForTests, _useIssuerForTests };
+/** This server's own origin (from GOOGLE_REDIRECT_URI) — its own pages are always allowed redirects. */
+function ownOrigin() {
+  try {
+    return new URL(settings.redirectUri).origin;
+  } catch {
+    return null;
+  }
+}
+
+module.exports = { isConfigured, authorizationUrl, exchangeCode, allowedRedirects, ownOrigin, _setProviderForTests, _useIssuerForTests };

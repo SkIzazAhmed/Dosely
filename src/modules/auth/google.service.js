@@ -41,6 +41,7 @@ function isAllowedRedirect(target) {
     return false;
   }
   if (!['http:', 'https:'].includes(u.protocol)) return false;
+  if (u.origin === google.ownOrigin()) return true; // this server's own pages, e.g. the home page at /
   return google.allowedRedirects().some((allowed) => {
     try {
       const a = new URL(allowed);

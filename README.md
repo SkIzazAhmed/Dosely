@@ -22,10 +22,14 @@ npm run migrate                 # applies src/db/migrations/*.sql in order
 npm run seed                    # demo users, shops, staff, patients, phones, medicines, stock
 
 # 4. Run it
-npm start                       # http://localhost:3000/health → {"status":"ok","db":"up"}
+npm start                       # open http://localhost:3000 — status page + login
 ```
 
-Check it works — log in as the demo doctor (password for every demo user: `Dosely@123`):
+Open **http://localhost:3000** in a browser: it shows the server and database status and the version, and lets you
+log in with email/phone + password or "Sign in with Google" and see your account (`/auth/me`) and token.
+`curl -H 'accept: application/json' localhost:3000/` gives the same status as JSON.
+
+Or check it from the terminal — log in as the demo doctor (password for every demo user: `Dosely@123`):
 
 ```bash
 curl -s -X POST localhost:3000/auth/login -H 'content-type: application/json' \
