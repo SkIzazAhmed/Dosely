@@ -7,6 +7,7 @@ import { ErrorNote, Loading, Status, Toast, useToast } from '../components/ui';
 import { patientName } from '../lib/cache';
 import { month, units } from '../lib/format';
 import { useAction, useLoad } from '../lib/hooks';
+import { printSlips } from '../lib/printSlip';
 
 const CLOSE_REASONS = ['Dispensed what we could; the rest isn’t available nearby', 'Patient didn’t come to collect', 'Doctor asked us to stop', 'Other'];
 
@@ -32,6 +33,13 @@ export default function ShopRequest() {
   }, [id, shop.id]);
 
   const d = data.data;
+  // While another shop hasn't answered a referral, check every 15 s so the slip button appears when they accept.
+  const waiting = Boolean(d && d.referrals.some((x) => x.status === 'PENDING'));
+  useEffect(() => {
+    if (!waiting) return undefined;
+    const t = setInterval(() => data.reload(), 15000);
+    return () => clearInterval(t);
+  }, [waiting]); // eslint-disable-line react-hooks/exhaustive-deps
   const t = d ? tally(d.request, d.referrals) : null;
   const toFill = d ? Math.max(0, d.request.requestedQty - d.request.fulfilledQty) : 0;
   const open = d && ['SENT', 'ACKNOWLEDGED', 'PARTIALLY_FULFILLED', 'REFERRED'].includes(d.request.status);
@@ -70,6 +78,12 @@ export default function ShopRequest() {
     await api(`/requests/${id}/close`, { method: 'POST', body: { reason: text } });
     done('Request closed. The doctor has been told why.');
   }); };
+  const printable = d ? d.referrals.filter((x) => ['ACCEPTED', 'FULFILLED'].includes(x.status)) : [];
+  const print = (refs) => act.go(async () => {
+    const slips = await Promise.all(refs.map((x) => api(`/referrals/${x.id}/slip`)));
+    const ok = printSlips(slips.map((slip, i) => ({ slip, patient: d.patient, fromShop: refs[i].fromShop.name })));
+    if (!ok) toast.show('Allow pop-ups for this site to print the slip');
+  });
   const cancelReferral = (rid) => act.go(async () => { await api(`/referrals/${rid}/cancel`, { method: 'POST', body: {} }); done('Referral cancelled'); });
 
   if (data.loading && !d) return <Loading what="Opening request" />;
@@ -89,10 +103,15 @@ export default function ShopRequest() {
                 <li key={x.id} style={{ display: 'flex', flexWrap: 'wrap', gap: 12, alignItems: 'center', padding: '12px 0' }}>
                   <span style={{ flex: 1 }}><b>{units(x.quantity, unit)}</b> referred to {x.toShop.name}</span>
                   <Status kind="referral" value={x.status} />
+                  {['ACCEPTED', 'FULFILLED'].includes(x.status) && <button type="button" className="btn sm" onClick={() => print([x])} disabled={act.busy}>Print slip</button>}
                   {['PENDING', 'ACCEPTED'].includes(x.status) && <button type="button" className="btn ghost sm" onClick={() => cancelReferral(x.id)} disabled={act.busy}>Cancel referral</button>}
                 </li>
               ))}
             </ul>
+          )}
+          {waiting && <p className="hint" style={{ marginTop: 8 }}>The slip is ready to print once the other shop accepts. This page checks every 15 seconds.</p>}
+          {printable.length > 1 && (
+            <button type="button" className="btn ghost sm" style={{ marginTop: 8 }} onClick={() => print(printable)} disabled={act.busy}>Print all {printable.length} slips</button>
           )}
         </RequestSlip>
 
