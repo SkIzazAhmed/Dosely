@@ -8,6 +8,7 @@ const { verifyPassword, DUMMY_HASH, MAX_LENGTH } = require('../../shared/passwor
 const { signToken } = require('../../shared/jwt');
 const config = require('../../config');
 const { authenticate } = require('../../middleware/auth');
+const { limits } = require('../../middleware/rateLimit');
 const users = require('../users/users.service');
 const doctors = require('../doctors/doctors.service');
 const phones = require('../phones/phones.service');
@@ -20,6 +21,8 @@ const router = express.Router();
 // Phone login uses the user's verified number (P6 makes it unique to one user).
 router.post(
   '/login',
+  limits.loginIp,
+  limits.loginAccount,
   asyncHandler(async (req, res) => {
     const { email, phone, password } = validate(req.body, {
       email: { type: 'email' },
@@ -72,6 +75,7 @@ function backToFrontend(res, redirectTo, fields) {
 // GET /auth/google?json=true                → { url } instead of a redirect (for fetch() / testing)
 router.get(
   '/google',
+  limits.google,
   asyncHandler(async (req, res) => {
     const q = validate(req.query, {
       redirect: { type: 'string', max: 500 },
@@ -86,7 +90,7 @@ router.get(
 // GET /auth/google/callback?code=&state=  (Google sends the browser here)
 //   with ?redirect at the start → 302 to <redirect>#token=…&expiresIn=…  (or #error=CODE)
 //   without                    → { token, tokenType, expiresIn, user, linkedNow }
-router.get('/google/callback', async (req, res, next) => {
+router.get('/google/callback', limits.google, async (req, res, next) => {
   try {
     const { user, token, linkedNow, redirectTo } = await googleAuth.finish(req.query);
     if (redirectTo) return backToFrontend(res, redirectTo, { token, tokenType: 'Bearer', expiresIn: config.auth.jwtExpiresIn });

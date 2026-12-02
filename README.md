@@ -291,6 +291,19 @@ foreign keys for `stock_requests.shop_id / patient_id` and `referrals.from_shop_
 
 ADMIN passes `requireShopStaff` for every shop. Idempotent replays carry the header `Idempotent-Replayed: true`.
 
+## Rate limits
+
+Counts are kept in PostgreSQL (`rate_limit_hits`, migration 007), so every copy of the app on Vercel shares them. Callers are stored as SHA-256 hashes, never as raw IPs or emails.
+
+| Limit | Applies to | Allowed |
+| --- | --- | --- |
+| `login-account` | `POST /auth/login`, per email or phone | 10 per 15 min |
+| `login-ip` | `POST /auth/login`, per IP | 30 per 15 min |
+| `google-ip` | `/auth/google` and its callback, per IP | 30 per 15 min |
+| `api` | every other API route, per token (or IP if signed out) | 600 per min |
+
+Not counted: the web app (`/app`), `/status`, `/health` and `/cron/run`. Over a limit the API answers `429 RATE_LIMITED` with `Retry-After`; every limited response carries `RateLimit-Limit`, `RateLimit-Remaining` and `RateLimit-Reset`. If the database can't be reached the request is let through. `RATE_LIMIT=off` turns limits off; under `npm test` they are off except in `test/rateLimit.test.js`.
+
 ## Team conventions
 
 **Errors.** Throw `AppError` — never `res.status(…).json(…)` by hand for errors.
