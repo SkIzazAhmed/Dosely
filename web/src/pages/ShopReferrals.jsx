@@ -5,20 +5,10 @@ import { ErrorNote, Loading, Status, Tabs, Toast, useToast } from '../components
 import { patientMap } from '../lib/cache';
 import { dayTime, when } from '../lib/format';
 import { useAction, useLoad } from '../lib/hooks';
+import { printSlips } from '../lib/printSlip';
 
 const TAB = { waiting: ['PENDING'], held: ['ACCEPTED'], done: ['FULFILLED', 'REJECTED', 'CANCELLED', 'NO_SHOW'] };
 
-function printSlip(text) {
-  const w = window.open('', '_blank', 'width=480,height=640');
-  if (!w) return false;
-  w.document.title = 'Dosely referral slip';
-  const pre = w.document.createElement('pre');
-  pre.style.cssText = 'font: 15px/1.5 system-ui, sans-serif; white-space: pre-wrap; padding: 24px';
-  pre.textContent = text;
-  w.document.body.appendChild(pre);
-  w.focus(); w.print();
-  return true;
-}
 
 function ReferralCard({ r, patient, onAccept, onReject, onHandOver, onSlip, busy }) {
   const [rejecting, setRejecting] = useState(false);
@@ -83,7 +73,7 @@ export default function ShopReferrals() {
   const reject = (r, reason) => act.go(async () => { await api(`/referrals/${r.id}/reject`, { method: 'POST', body: { reason } }); toast.show(`Rejected. ${r.fromShop.name} has been told.`); list.reload(); });
   const slip = (r) => act.go(async () => {
     const out = await api(`/referrals/${r.id}/slip`);
-    if (!printSlip(out.text || JSON.stringify(out, null, 2))) toast.show('Allow pop-ups to print the slip');
+    if (!printSlips([{ slip: out, patient: patient(r.patientId), fromShop: r.fromShop.name }])) toast.show('Allow pop-ups for this site to print the slip');
   });
   const handOver = (r) => { setRequestNo(r.requestNo); setMatched(null); setDigits(['', '', '', '', '']); boxes.current[0] && boxes.current[0].focus(); };
 
