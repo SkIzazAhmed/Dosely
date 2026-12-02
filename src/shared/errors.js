@@ -32,6 +32,7 @@ const ErrorCodes = Object.freeze({
   IDEMPOTENCY_IN_PROGRESS: { status: 409, message: 'A request with this Idempotency-Key is still in progress' },
   INACTIVE_RESOURCE: { status: 409, message: 'Resource is deactivated' },
   DELETE_NOT_ALLOWED: { status: 409, message: 'Delete is not allowed; deactivate instead' },
+  RATE_LIMITED: { status: 429, message: 'Too many requests; wait a little and try again' },
   INTERNAL_ERROR: { status: 500, message: 'Something went wrong' },
 
   // Users / doctors (A3, A5)

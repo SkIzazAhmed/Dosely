@@ -9,6 +9,7 @@ const { version } = require('../package.json');
 const googleClient = require('./modules/auth/google.client');
 const authRoutes = require('./modules/auth/auth.routes');
 const webApp = require('./web');
+const { limits } = require('./middleware/rateLimit');
 const cronRoutes = require('./modules/cron/cron.routes');
 const userRoutes = require('./modules/users/users.routes');
 const doctorRoutes = require('./modules/doctors/doctors.routes');
@@ -29,6 +30,8 @@ function createApp() {
   const app = express();
 
   app.disable('x-powered-by');
+  // Behind Vercel's proxy, take the client IP from X-Forwarded-For (Vercel sets it; clients can't spoof it there).
+  if (process.env.TRUST_PROXY || process.env.VERCEL) app.set('trust proxy', Number(process.env.TRUST_PROXY) || 1);
   app.use(express.json({ limit: '100kb' }));
 
   // Status: server, database and version. Browsers get a small page with a login; API clients get JSON.
@@ -64,6 +67,9 @@ function createApp() {
       res.status(db === 'up' ? 200 : 503).json({ status: db === 'up' ? 'ok' : 'degraded', db });
     })
   );
+
+  // Rate limits for the API (pages, /status and /health above are not counted).
+  app.use(limits.api);
 
   app.use('/auth', authRoutes);
   // Phone routes first so /users/:id/phones isn't swallowed by the /users router
