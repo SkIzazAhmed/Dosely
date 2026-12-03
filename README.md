@@ -135,12 +135,7 @@ Patients (added by doctor@): Arjun Mehta, Priya Nair, Rohan Das (child), Lakshmi
 Sam Thomas (no DOB/gender), Meera Pillai. Look ids up with `GET /shops?search=DSL-` and `GET /patients`,
 or in SQL by `code` / `full_name` — don't hard-code ids.
 
-```bash
-curl -s -X POST localhost:3000/auth/login -H 'content-type: application/json' \
-  -d '{"email":"doctor@dosely.dev","password":"Dosely@123"}'
-# → { "token": "eyJ…", "tokenType": "Bearer", "expiresIn": "1d", "user": { … } }
-curl -s localhost:3000/auth/me -H "authorization: Bearer <token>"
-```
+
 
 ## API so far
 
