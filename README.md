@@ -108,20 +108,6 @@ src/
   modules/           auth, users, doctors, shops, patients, phones, notifications, …
 ```
 
-## Demo logins
-
-
-
-| Email | Role | Notes |
-| --- | --- | --- |
-| admin@dosely.dev | ADMIN | |
-| doctor@dosely.dev | DOCTOR | registration no. KMC-100245, can send requests |
-| doctor.noreg@dosely.dev | DOCTOR | no registration no., can't send requests |
-| shopkeeper@dosely.dev | SHOPKEEPER | OWNER of DSL-JAY-01 (Jayanagar) |
-| staff@dosely.dev | SHOPKEEPER | STAFF of DSL-JAY-01 |
-| owner.kor@dosely.dev | SHOPKEEPER | OWNER of DSL-KOR-02 and DSL-WHF-04 |
-| owner.ind@dosely.dev | SHOPKEEPER | OWNER of DSL-IND-03 |
-
 ### Demo shops and patients
 
 | Code | Shop | Area, pincode | Notes |
