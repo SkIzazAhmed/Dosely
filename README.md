@@ -110,7 +110,7 @@ src/
 
 ## Demo logins
 
-After `npm run seed` (password for all: `Dosely@123`, or `SEED_PASSWORD` in `.env`):
+
 
 | Email | Role | Notes |
 | --- | --- | --- |
