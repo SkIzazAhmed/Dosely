@@ -28,7 +28,7 @@ test('serves index.html for app routes and hashed assets with a long cache', asy
       const r = await fetch(base + p);
       assert.equal(r.status, 200, p);
       assert.match(await r.text(), /id="root"/);
-      assert.equal(r.headers.get('cache-control'), 'no-cache');
+      assert.equal(r.headers.get('cache-control'), 'no-store');
     }
     const js = await fetch(`${base}/app/assets/index-abc123.js`);
     assert.equal(js.status, 200);
@@ -46,6 +46,33 @@ test('says how to build the app when web/dist is missing', async () => {
     const r = await fetch(`${base}/app/`);
     assert.equal(r.status, 503);
     assert.match(await r.text(), /npm run build:web/);
+  } finally {
+    server.close();
+  }
+});
+
+test('a new build of index.html is never answered with 304 Not Modified', async () => {
+  // Vercel gives every deployed file the same date, and Vite's hashed names keep index.html
+  // the same size, so a size+date ETag would match the old page and the browser would keep
+  // HTML that points at a JS file the new deploy no longer has (a blank page).
+  const dist = fs.mkdtempSync(path.join(os.tmpdir(), 'dosely-dist-'));
+  const index = path.join(dist, 'index.html');
+  const fixed = new Date('2018-10-20T01:46:40Z');
+  fs.writeFileSync(index, '<script src="/app/assets/index-AAAAAAAA.js"></script>');
+  fs.utimesSync(index, fixed, fixed);
+  const { server, base } = serve(dist);
+  try {
+    const first = await fetch(`${base}/app/`);
+    await first.text();
+    fs.writeFileSync(index, '<script src="/app/assets/index-BBBBBBBB.js"></script>');
+    fs.utimesSync(index, fixed, fixed);
+    const headers = {};
+    if (first.headers.get('etag')) headers['If-None-Match'] = first.headers.get('etag');
+    if (first.headers.get('last-modified')) headers['If-Modified-Since'] = first.headers.get('last-modified');
+    const again = await fetch(`${base}/app/`, { headers });
+    assert.equal(again.status, 200);
+    assert.match(await again.text(), /index-BBBBBBBB\.js/);
+    assert.match(again.headers.get('cache-control'), /no-store/);
   } finally {
     server.close();
   }
