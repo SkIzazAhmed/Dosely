@@ -25,10 +25,10 @@ const YEAR = 'public, max-age=31536000, s-maxage=31536000, immutable';
 function webApp({ dist = DIST } = {}) {
   const router = express.Router();
 
-  const send = (res, rel, cache, next) => {
+  const send = (res, rel, cache, next, extra = {}) => {
     const file = inDist(dist, rel);
     if (!file.startsWith(dist + path.sep)) return next();
-    res.sendFile(file, { dotfiles: 'deny', headers: { 'Cache-Control': cache } }, (err) => {
+    res.sendFile(file, { dotfiles: 'deny', headers: { 'Cache-Control': cache }, ...extra }, (err) => {
       if (err && !res.headersSent) next(err.status === 404 || err.code === 'ENOENT' ? undefined : err);
     });
   };
@@ -43,7 +43,10 @@ function webApp({ dist = DIST } = {}) {
     const full = inDist(dist, rel);
     const isFile = rel && full.startsWith(dist + path.sep) && fs.existsSync(full) && fs.statSync(full).isFile();
     if (isFile && rel !== 'index.html') return send(res, rel, 'public, max-age=3600', next);
-    send(res, 'index.html', 'no-cache', next);
+    // index.html names this build's JS file, so it must never be reused from an old deploy.
+    // Vercel gives every file the same date and index.html keeps the same size, so the default
+    // size+date ETag / Last-Modified would answer 304 and leave the browser on a blank page.
+    send(res, 'index.html', 'no-store', next, { etag: false, lastModified: false });
   });
 
   return router;
